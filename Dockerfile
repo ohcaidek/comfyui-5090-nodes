@@ -5,6 +5,7 @@ FROM ${BASE_IMAGE}
 ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cu128
 ARG COMFYUI_REF=master
 ARG TORCH_CUDA_ARCH_LIST=12.0
+ARG BUILD_SAGEATTN3=false
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
@@ -67,7 +68,7 @@ RUN uv venv --python 3.12 /opt/comfy-venv && \
 COPY scripts/install-accelerators.sh /opt/install-accelerators.sh
 RUN sed -i 's/\r$//' /opt/install-accelerators.sh && \
     chmod +x /opt/install-accelerators.sh && \
-    /opt/install-accelerators.sh
+    BUILD_SAGEATTN3="${BUILD_SAGEATTN3}" /opt/install-accelerators.sh
 
 # ------------------------------------------------------------
 # 4. Clone ComfyUI seed into /opt/ComfyUI-seed

@@ -15,6 +15,10 @@ on:
         description: "Target CUDA arch list (12.0 for RTX 5090 Blackwell)"
         required: false
         default: "12.0"
+      build_sageattn3:
+        description: "Also compile experimental SageAttention3 CUTLASS FP4 (high RAM)"
+        required: false
+        default: "false"
   push:
     branches:
       - main
@@ -78,3 +82,4 @@ jobs:
             TORCH_INDEX_URL=${{ github.event.inputs.torch_index_url || 'https://download.pytorch.org/whl/cu128' }}
             COMFYUI_REF=${{ github.event.inputs.comfyui_ref || 'master' }}
             TORCH_CUDA_ARCH_LIST=${{ github.event.inputs.torch_cuda_arch_list || '12.0' }}
+            BUILD_SAGEATTN3=${{ github.event.inputs.build_sageattn3 || 'false' }}

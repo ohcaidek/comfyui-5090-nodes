@@ -9,7 +9,7 @@ Docker image for Vast.ai (`ghcr.io/ohcaidek/comfyui-5090-nodes:latest`) containi
   - PyTorch `cu128` + Triton + `torch.compile` toolchain
   - `comfy-kitchen` (NVFP4 / FP8 / INT8 quantized kernels)
   - **SageAttention 2.2.0+** compiled for `TORCH_CUDA_ARCH_LIST="12.0"` (`_qattn_sm80`, `_qattn_sm89`, `_fused`)
-  - **SageAttention 3 (`sageattn3`)** Blackwell FP4 (`sm_120a`)
+  - **SageAttention 3 (`sageattn3`)** optional via `BUILD_SAGEATTN3=true` (`workflow_dispatch`)
   - **Nunchaku** (SVDQuant INT4/FP4 prebuilt wheel for `cu12.8`)
 - **Storage Split (Vast.ai 35 GB Volume Safe):**
   - Python venv lives in `/opt/comfy-venv` (symlinked to `/storage/ComfyUI/venv`)

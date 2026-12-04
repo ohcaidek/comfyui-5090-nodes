@@ -1,0 +1,50 @@
+# Core Manager
+https://github.com/Comfy-Org/ComfyUI-Manager.git
+
+# Nodes from comfyuizz 2.ipynb (#Node — deduplicated, HTTP 200 verified)
+https://github.com/cubiq/ComfyUI_IPAdapter_plus.git
+https://github.com/Fannovel16/comfyui_controlnet_aux.git
+https://github.com/ltdrdata/ComfyUI-Impact-Pack.git
+https://github.com/pythongosssss/ComfyUI-Custom-Scripts.git
+https://github.com/huchenlei/ComfyUI-layerdiffuse.git
+https://github.com/kijai/ComfyUI-SUPIR.git
+https://github.com/mcmonkeyprojects/sd-dynamic-thresholding.git
+https://github.com/cubiq/ComfyUI_InstantID.git
+https://github.com/WASasquatch/was-node-suite-comfyui.git
+https://github.com/rgthree/rgthree-comfy.git
+https://github.com/jags111/efficiency-nodes-comfyui.git
+https://github.com/AlekPet/ComfyUI_Custom_Nodes_AlekPet.git
+https://github.com/yolain/ComfyUI-Easy-Use.git
+https://github.com/ssitu/ComfyUI_UltimateSDUpscale.git
+https://github.com/storyicon/comfyui_segment_anything.git
+https://github.com/kijai/ComfyUI-segment-anything-2.git
+https://github.com/crystian/ComfyUI-Crystools.git
+https://github.com/huchenlei/ComfyUI-IC-Light-Native.git
+https://github.com/Suzie1/ComfyUI_Comfyroll_CustomNodes.git
+https://github.com/Acly/comfyui-inpaint-nodes.git
+https://github.com/ZHO-ZHO-ZHO/ComfyUI-YoloWorld-EfficientSAM.git
+https://github.com/Kosinkadink/ComfyUI-Advanced-ControlNet.git
+https://github.com/cubiq/PuLID_ComfyUI.git
+https://github.com/nullquant/ComfyUI-BrushNet.git
+https://github.com/kijai/ComfyUI-IC-Light.git
+https://github.com/kijai/ComfyUI-KJNodes.git
+https://github.com/cubiq/ComfyUI_essentials.git
+https://github.com/chrisgoringe/cg-use-everywhere.git
+https://github.com/melMass/comfy_mtb.git
+https://github.com/comfyanonymous/ComfyUI_TensorRT.git
+https://github.com/ltdrdata/ComfyUI-Inspire-Pack.git
+https://github.com/ZHO-ZHO-ZHO/ComfyUI-BiRefNet-ZHO.git
+https://github.com/lquesada/ComfyUI-Inpaint-CropAndStitch.git
+https://github.com/stavsap/comfyui-ollama.git
+https://github.com/ClownsharkBatwing/RES4LYF.git
+https://github.com/brenzel/comfyui-prompt-beautify.git
+https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite.git
+https://github.com/Tr1dae/ComfyUI-MiniMaxH3_LatentUpscaler.git ComfyUI-MiniMaxH3_LatentUpscaler_Tr1dae
+https://github.com/Speach1sdef178/ComfyUI-VDN-H3-24GB.git
+https://github.com/TripleHeadedMonkey/ComfyUI-MiniMaxH3_LatentUpscaler.git ComfyUI-MiniMaxH3_LatentUpscaler_TripleHeadedMonkey
+https://github.com/Luisacaotica/ComfyUI-MiniMaxH3Mod.git
+
+# MiniMax-H3 Nodes from comfyuizz 2.ipynb (#MiniMax-H3)
+https://github.com/xmarre/ComfyUI-Spectrum-MiniMax-H3.git
+https://github.com/larryvrh/ComfyUI-MiniMax-H3-Turbo.git
+https://github.com/Alex240z/ComfyUI-H3-ReTime.git

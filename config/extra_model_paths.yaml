@@ -1,0 +1,28 @@
+ephemeral_models:
+    base_path: /workspace/ComfyUI/
+    checkpoints: models/checkpoints/
+    diffusion_models: |
+        models/diffusion_models/
+        models/unet/
+    text_encoders: |
+        models/text_encoders/
+        models/clip/
+    clip: models/clip/
+    clip_vision: models/clip_vision/
+    vae: models/vae/
+    vae_approx: models/vae_approx/
+    loras: models/loras/
+    controlnet: models/controlnet/
+    embeddings: models/embeddings/
+    upscale_models: models/upscale_models/
+    latent_upscale_models: models/latent_upscale_models/
+    inpaint: models/inpaint/
+    ipadapter: models/ipadapter/
+    instantid: models/instantid/
+    sams: models/sams/
+    sam2: models/sam2/
+    pulid: models/pulid/
+    grounding-dino: models/grounding-dino/
+    detection: models/detection/
+    model_patches: models/model_patches/
+    audio_encoders: models/audio_encoders/

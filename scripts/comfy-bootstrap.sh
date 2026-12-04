@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SEED_DIR="/opt/ComfyUI-seed"
+STORAGE_COMFY="/storage/ComfyUI"
+EPHEMERAL_MODELS="/workspace/ComfyUI/models"
+VENV_DIR="/opt/comfy-venv"
+
+echo "=== [comfy-bootstrap] Preparing ephemeral model folders & temp dirs ==="
+mkdir -p /workspace/tmp /workspace/logs
+mkdir -p \
+    "$EPHEMERAL_MODELS/inpaint" \
+    "$EPHEMERAL_MODELS/ipadapter" \
+    "$EPHEMERAL_MODELS/instantid" \
+    "$EPHEMERAL_MODELS/diffusion_models" \
+    "$EPHEMERAL_MODELS/clip" \
+    "$EPHEMERAL_MODELS/vae" \
+    "$EPHEMERAL_MODELS/vae_approx" \
+    "$EPHEMERAL_MODELS/loras" \
+    "$EPHEMERAL_MODELS/loras/QwenNSFW" \
+    "$EPHEMERAL_MODELS/loras/WanNSFW" \
+    "$EPHEMERAL_MODELS/loras/Flux" \
+    "$EPHEMERAL_MODELS/text_encoders" \
+    "$EPHEMERAL_MODELS/controlnet" \
+    "$EPHEMERAL_MODELS/embeddings" \
+    "$EPHEMERAL_MODELS/checkpoints" \
+    "$EPHEMERAL_MODELS/upscale_models" \
+    "$EPHEMERAL_MODELS/clip_vision" \
+    "$EPHEMERAL_MODELS/sams" \
+    "$EPHEMERAL_MODELS/sam2" \
+    "$EPHEMERAL_MODELS/pulid" \
+    "$EPHEMERAL_MODELS/grounding-dino" \
+    "$EPHEMERAL_MODELS/detection" \
+    "$EPHEMERAL_MODELS/model_patches" \
+    "$EPHEMERAL_MODELS/latent_upscale_models" \
+    "$EPHEMERAL_MODELS/audio_encoders"
+
+mkdir -p /storage
+
+echo "=== [comfy-bootstrap] Syncing ComfyUI seed -> $STORAGE_COMFY ==="
+if [ ! -f "$STORAGE_COMFY/main.py" ]; then
+    echo "[BOOTSTRAP] Fresh /storage/ComfyUI detected. Copying seed from $SEED_DIR ..."
+    mkdir -p "$STORAGE_COMFY"
+    cp -a "$SEED_DIR/." "$STORAGE_COMFY/"
+else
+    echo "[BOOTSTRAP] Existing /storage/ComfyUI found on volume. Syncing missing custom nodes only..."
+    mkdir -p "$STORAGE_COMFY/custom_nodes"
+    for node_path in "$SEED_DIR"/custom_nodes/*; do
+        [ -d "$node_path" ] || continue
+        node_name="$(basename "$node_path")"
+        if [ ! -d "$STORAGE_COMFY/custom_nodes/$node_name" ]; then
+            echo "[BOOTSTRAP] Adding missing node: $node_name"
+            cp -a "$node_path" "$STORAGE_COMFY/custom_nodes/$node_name"
+        fi
+    done
+fi
+
+# Symlink /storage/ComfyUI/venv -> /opt/comfy-venv (saves ~10GB on 35GB /storage volume)
+if [ -L "$STORAGE_COMFY/venv" ] || [ ! -e "$STORAGE_COMFY/venv" ]; then
+    ln -sfn "$VENV_DIR" "$STORAGE_COMFY/venv"
+fi
+
+# Route /storage/ComfyUI/models -> /workspace/ComfyUI/models (ephemeral disk)
+if [ -L "$STORAGE_COMFY/models" ]; then
+    ln -sfn "$EPHEMERAL_MODELS" "$STORAGE_COMFY/models"
+elif [ ! -e "$STORAGE_COMFY/models" ]; then
+    ln -sfn "$EPHEMERAL_MODELS" "$STORAGE_COMFY/models"
+else
+    has_real_models="$(find "$STORAGE_COMFY/models" -type f \
+        \( -iname '*.safetensors' -o -iname '*.ckpt' -o -iname '*.pth' -o -iname '*.pt' -o -iname '*.bin' -o -iname '*.gguf' -o -iname '*.onnx' \) \
+        2>/dev/null | head -n 1 || true)"
+    if [ -z "$has_real_models" ]; then
+        echo "[BOOTSTRAP] Linking empty $STORAGE_COMFY/models -> $EPHEMERAL_MODELS"
+        rm -rf "$STORAGE_COMFY/models"
+        ln -sfn "$EPHEMERAL_MODELS" "$STORAGE_COMFY/models"
+    else
+        echo "[BOOTSTRAP] Permanent models detected in $STORAGE_COMFY/models; keeping them and enabling extra_model_paths.yaml"
+        if [ ! -f "$STORAGE_COMFY/extra_model_paths.yaml" ]; then
+            cp "$SEED_DIR/extra_model_paths.yaml" "$STORAGE_COMFY/extra_model_paths.yaml"
+        fi
+    fi
+fi
+
+# Ensure ComfyUI-Manager security_level = weak
+mkdir -p "$STORAGE_COMFY/user/__manager"
+for cfg in \
+    "$STORAGE_COMFY/user/__manager/config.ini" \
+    "$STORAGE_COMFY/user/default/ComfyUI-Manager/config.ini"; do
+    if [ -f "$cfg" ]; then
+        if grep -q '^security_level' "$cfg"; then
+            sed -i 's/^security_level[[:space:]]*=.*/security_level = weak/' "$cfg"
+        else
+            echo "security_level = weak" >> "$cfg"
+        fi
+    fi
+done
+if [ ! -f "$STORAGE_COMFY/user/__manager/config.ini" ]; then
+    printf "[default]\nsecurity_level = weak\n" > "$STORAGE_COMFY/user/__manager/config.ini"
+fi
+
+echo "=== [comfy-bootstrap] Done! ==="

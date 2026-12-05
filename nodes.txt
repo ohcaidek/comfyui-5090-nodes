@@ -1,5 +1,6 @@
-# Core Manager
+# Core Manager & Video Post-Processing
 https://github.com/Comfy-Org/ComfyUI-Manager.git
+https://github.com/LordLocksley/ComfyUI-Lokken-VideoTools.git lokken-videotools
 
 # Nodes from comfyuizz 2.ipynb (#Node — deduplicated, HTTP 200 verified)
 https://github.com/cubiq/ComfyUI_IPAdapter_plus.git
@@ -11,6 +12,7 @@ https://github.com/kijai/ComfyUI-SUPIR.git
 https://github.com/mcmonkeyprojects/sd-dynamic-thresholding.git
 https://github.com/cubiq/ComfyUI_InstantID.git
 https://github.com/WASasquatch/was-node-suite-comfyui.git
+https://github.com/11cafe/comfyui-workspace-manager.git
 https://github.com/rgthree/rgthree-comfy.git
 https://github.com/jags111/efficiency-nodes-comfyui.git
 https://github.com/AlekPet/ComfyUI_Custom_Nodes_AlekPet.git
@@ -48,3 +50,51 @@ https://github.com/Luisacaotica/ComfyUI-MiniMaxH3Mod.git
 https://github.com/xmarre/ComfyUI-Spectrum-MiniMax-H3.git
 https://github.com/larryvrh/ComfyUI-MiniMax-H3-Turbo.git
 https://github.com/Alex240z/ComfyUI-H3-ReTime.git
+
+# Nodes extracted from user PNG workflows (Krea 2 / Flux 2 / Flux Edit / Qwen Edit / SeedVR2 / Upscale)
+https://github.com/ostris/ComfyUI-Krea2-Ostris-Edit.git
+https://github.com/BigStationW/ComfyUi-TextEncodeEditAdvanced.git
+https://github.com/Jonseed/ComfyUI-Detail-Daemon.git
+https://github.com/chflame163/ComfyUI_LayerStyle.git
+https://github.com/TTPlanetPig/Comfyui_TTP_Toolset.git
+https://github.com/scraed/LanPaint.git
+https://github.com/BadCafeCode/masquerade-nodes-comfyui.git
+https://github.com/numz/ComfyUI-SeedVR2_VideoUpscaler.git
+https://github.com/Nourepide/ComfyUI-Allor.git
+https://github.com/omar92/ComfyUI-QualityOfLifeSuit_Omar92.git
+https://github.com/PozzettiAndrea/ComfyUI-SAM3.git
+https://github.com/jamesWalker55/comfyui-various.git
+https://github.com/aria1th/ComfyUI-LogicUtils.git
+https://github.com/theUpsider/ComfyUI-Logic.git
+https://github.com/fearnworks/ComfyUI_FearnworksNodes.git
+
+# Auto-resolved nodes required by bundled MiniMax-H3 & Seed Hunter v3.5 workflows
+https://github.com/1038lab/ComfyUI-QwenVL.git
+https://github.com/Comfy-Org/ComfyUI_Nvidia_VFX_Nodes.git
+https://github.com/IAMCCS/IAMCCS-nodes.git
+https://github.com/LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler.git
+https://github.com/NikoDemon80/ComfyUI-Image-Oasis.git
+https://github.com/NikoDemon80/ComfyUI-H3-Motion-Context.git
+https://github.com/PGCRT/CRT-Nodes.git
+https://github.com/PlagueKind/ComfyUI-PlagueKind-Nodes.git
+https://github.com/PxTicks/ComfyUI-vlo.git
+https://github.com/T8mars/comfyui-minimax-h3-blockcache-T8.git
+https://github.com/wjluoxiao/XB_ToolBox.git
+https://github.com/wjluoxiao/ComfyUI-JZL-MiniMax-H3.git
+https://github.com/WhatDreamscost/WhatDreamsCost-ComfyUI.git
+https://github.com/ausboss/ComfyUI-AusBoss.git
+https://github.com/cicalooo/ComfyUI-H3-PowerLoraStack.git
+https://github.com/drozbay/MaskVidExperiments.git
+https://github.com/ethanfel/ComfyUI-H3-Prompt-IDE.git
+https://github.com/kijai/ComfyUI-MelBandRoFormer.git
+https://github.com/kijai/ComfyUI-SolAttn_triton.git
+https://github.com/roycho87/geiru_context_suite.git
+https://github.com/revolverocelot1/ComfyUI-Open-H3-Regenerate-2K.git
+https://github.com/Speach1sdef178/MiniMax-H3-Semantic-Bridge.git
+https://github.com/filliptm/ComfyUI_Fill-Nodes.git
+https://github.com/pixaroma/ComfyUI-Pixaroma.git
+https://github.com/Adudeguyman/ComfyUI-Fantastic-MiniMaxH3-PromptBuilder.git
+https://github.com/igorls/comfyui-h3-editor.git
+https://github.com/matlowai/ComfyUI-MAINodes.git
+https://github.com/tazmannner/ComfyUI-H3-AnimeCadence.git
+https://github.com/GACLove/ComfyUI-VFI.git

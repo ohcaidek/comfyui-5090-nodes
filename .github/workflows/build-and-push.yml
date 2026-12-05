@@ -78,6 +78,8 @@ jobs:
           push: true
           tags: |
             ${{ steps.meta.outputs.image }}:latest
+          cache-from: type=registry,ref=${{ steps.meta.outputs.image }}:latest
+          cache-to: type=inline
           build-args: |
             TORCH_INDEX_URL=${{ github.event.inputs.torch_index_url || 'https://download.pytorch.org/whl/cu128' }}
             COMFYUI_REF=${{ github.event.inputs.comfyui_ref || 'master' }}

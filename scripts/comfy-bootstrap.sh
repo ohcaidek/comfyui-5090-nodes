@@ -81,7 +81,7 @@ else
     fi
 fi
 
-# Ensure ComfyUI-Manager security_level = weak
+# Ensure ComfyUI-Manager security_level = weak & allow_flagged_nodepack_install = true
 mkdir -p "$STORAGE_COMFY/user/__manager"
 for cfg in \
     "$STORAGE_COMFY/user/__manager/config.ini" \
@@ -92,10 +92,36 @@ for cfg in \
         else
             echo "security_level = weak" >> "$cfg"
         fi
+        if grep -q '^allow_flagged_nodepack_install' "$cfg"; then
+            sed -i 's/^allow_flagged_nodepack_install[[:space:]]*=.*/allow_flagged_nodepack_install = true/' "$cfg"
+        else
+            echo "allow_flagged_nodepack_install = true" >> "$cfg"
+        fi
     fi
 done
 if [ ! -f "$STORAGE_COMFY/user/__manager/config.ini" ]; then
-    printf "[default]\nsecurity_level = weak\n" > "$STORAGE_COMFY/user/__manager/config.ini"
+    printf "[default]\nsecurity_level = weak\nallow_flagged_nodepack_install = true\n" > "$STORAGE_COMFY/user/__manager/config.ini"
+fi
+
+# Ensure ComfyUI-QwenVL auto attention_mode prefers flash/sdpa (even on pre-existing /storage volumes)
+QWENVL_PY="$STORAGE_COMFY/custom_nodes/ComfyUI-QwenVL/py/AILab_QwenVL.py"
+if [ -f "$QWENVL_PY" ] && [ -x "$VENV_DIR/bin/python" ]; then
+    "$VENV_DIR/bin/python" - "$QWENVL_PY" <<'PY' || true
+import re, sys
+p = sys.argv[1]
+txt = open(p, encoding="utf-8").read()
+pat = re.compile(
+    r'([ \t]*# Auto mode:[^\r\n]*\r?\n)([ \t]*)if sage_attn_available\(\):(\r?\n[ \t]*print\("\[QwenVL\] Auto mode: Using SageAttention"\)\r?\n[ \t]*return "sage")'
+)
+new_txt, n = pat.subn(
+    r'\1\2if False and sage_attn_available():  # Patched: avoid FP8 NaN in auto mode; explicit "sage" still works\3',
+    txt,
+    count=1,
+)
+if n:
+    open(p, "w", encoding="utf-8").write(new_txt)
+    print(f"[BOOTSTRAP] Patched {p} (auto -> flash/sdpa)")
+PY
 fi
 
 echo "=== [comfy-bootstrap] Done! ==="

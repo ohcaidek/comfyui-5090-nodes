@@ -90,9 +90,9 @@ RUN sed -i 's/\r$//' /opt/nodes.txt /opt/install-nodes.sh && \
     chmod +x /opt/install-nodes.sh && \
     /opt/install-nodes.sh
 
-# Pre-configure ComfyUI-Manager security_level = weak
+# Pre-configure ComfyUI-Manager security_level = weak & allow flagged CNR packs
 RUN mkdir -p /opt/ComfyUI-seed/user/__manager && \
-    printf "[default]\nsecurity_level = weak\n" > /opt/ComfyUI-seed/user/__manager/config.ini
+    printf "[default]\nsecurity_level = weak\nallow_flagged_nodepack_install = true\n" > /opt/ComfyUI-seed/user/__manager/config.ini
 
 # ------------------------------------------------------------
 # 6. Boot hooks & Supervisor (fast-rebuild layer, NO model downloader)

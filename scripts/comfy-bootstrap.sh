@@ -124,4 +124,68 @@ if n:
 PY
 fi
 
+# Register Qwen3-VL-4B/8B Abliterated (HF + GGUF) in ComfyUI-QwenVL/custom_models.json (non-destructive)
+QWENVL_DIR="$STORAGE_COMFY/custom_nodes/ComfyUI-QwenVL"
+if [ -d "$QWENVL_DIR" ] && [ -x "$VENV_DIR/bin/python" ]; then
+    "$VENV_DIR/bin/python" - "$QWENVL_DIR/custom_models.json" <<'PY' || true
+import json, os, sys
+p = sys.argv[1]
+data = {}
+if os.path.isfile(p):
+    try:
+        data = json.load(open(p, encoding="utf-8")) or {}
+    except Exception:
+        data = {}
+data.setdefault("hf_models", {})
+data.setdefault("gguf_models", {})
+changed = False
+for k, v in {
+    "Qwen3-VL-4B-Instruct-Abliterated": {
+        "repo_id": "huihui-ai/Huihui-Qwen3-VL-4B-Instruct-abliterated",
+        "default": False, "quantized": False,
+        "vram_requirement": {"full": 9.0, "8bit": 5.0, "4bit": 3.0},
+    },
+    "Qwen3-VL-8B-Instruct-Abliterated": {
+        "repo_id": "huihui-ai/Huihui-Qwen3-VL-8B-Instruct-abliterated",
+        "default": False, "quantized": False,
+        "vram_requirement": {"full": 17.0, "8bit": 9.5, "4bit": 5.5},
+    },
+}.items():
+    if k not in data["hf_models"]:
+        data["hf_models"][k] = v
+        changed = True
+for k, v in {
+    "Huihui-Qwen3-VL-4B-Instruct-abliterated-GGUF": {
+        "author": "noctrex", "repo_name": "Huihui-Qwen3-VL-4B-Instruct-abliterated-GGUF",
+        "repo_id": "noctrex/Huihui-Qwen3-VL-4B-Instruct-abliterated-GGUF",
+        "mmproj_file": "mmproj-F16.gguf",
+        "model_files": [
+            "Huihui-Qwen3-VL-4B-Instruct-abliterated-Q4_K_M.gguf",
+            "Huihui-Qwen3-VL-4B-Instruct-abliterated-Q6_K.gguf",
+            "Huihui-Qwen3-VL-4B-Instruct-abliterated-Q8_0.gguf",
+        ],
+        "defaults": {"context_length": 8192, "image_max_tokens": 4096, "n_batch": 512, "gpu_layers": -1},
+    },
+    "Huihui-Qwen3-VL-8B-Instruct-abliterated-GGUF": {
+        "author": "noctrex", "repo_name": "Huihui-Qwen3-VL-8B-Instruct-abliterated-GGUF",
+        "repo_id": "noctrex/Huihui-Qwen3-VL-8B-Instruct-abliterated-GGUF",
+        "mmproj_file": "mmproj-F16.gguf",
+        "model_files": [
+            "Huihui-Qwen3-VL-8B-Instruct-abliterated-Q4_K_M.gguf",
+            "Huihui-Qwen3-VL-8B-Instruct-abliterated-Q6_K.gguf",
+            "Huihui-Qwen3-VL-8B-Instruct-abliterated-Q8_0.gguf",
+        ],
+        "defaults": {"context_length": 8192, "image_max_tokens": 4096, "n_batch": 512, "gpu_layers": -1},
+    },
+}.items():
+    if k not in data["gguf_models"]:
+        data["gguf_models"][k] = v
+        changed = True
+if changed or not os.path.isfile(p):
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=False)
+    print(f"[BOOTSTRAP] Updated {p} with Qwen3-VL-4B/8B Abliterated")
+PY
+fi
+
 echo "=== [comfy-bootstrap] Done! ==="

@@ -93,6 +93,62 @@ PY
     "$VENV_PY" -m py_compile "$QWENVL_PY"
 fi
 
+echo "=== Registering Qwen3-VL-4B/8B Abliterated (HF + GGUF) in ComfyUI-QwenVL/custom_models.json ==="
+QWENVL_DIR="$CUSTOM_NODES_DIR/ComfyUI-QwenVL"
+if [ -d "$QWENVL_DIR" ]; then
+    "$VENV_PY" - "$QWENVL_DIR/custom_models.json" <<'PY'
+import json, os, sys
+p = sys.argv[1]
+data = {}
+if os.path.isfile(p):
+    try:
+        data = json.load(open(p, encoding="utf-8")) or {}
+    except Exception:
+        data = {}
+data.setdefault("hf_models", {})
+data.setdefault("gguf_models", {})
+data["hf_models"].setdefault("Qwen3-VL-4B-Instruct-Abliterated", {
+    "repo_id": "huihui-ai/Huihui-Qwen3-VL-4B-Instruct-abliterated",
+    "default": False,
+    "quantized": False,
+    "vram_requirement": {"full": 9.0, "8bit": 5.0, "4bit": 3.0},
+})
+data["hf_models"].setdefault("Qwen3-VL-8B-Instruct-Abliterated", {
+    "repo_id": "huihui-ai/Huihui-Qwen3-VL-8B-Instruct-abliterated",
+    "default": False,
+    "quantized": False,
+    "vram_requirement": {"full": 17.0, "8bit": 9.5, "4bit": 5.5},
+})
+data["gguf_models"].setdefault("Huihui-Qwen3-VL-4B-Instruct-abliterated-GGUF", {
+    "author": "noctrex",
+    "repo_name": "Huihui-Qwen3-VL-4B-Instruct-abliterated-GGUF",
+    "repo_id": "noctrex/Huihui-Qwen3-VL-4B-Instruct-abliterated-GGUF",
+    "mmproj_file": "mmproj-F16.gguf",
+    "model_files": [
+        "Huihui-Qwen3-VL-4B-Instruct-abliterated-Q4_K_M.gguf",
+        "Huihui-Qwen3-VL-4B-Instruct-abliterated-Q6_K.gguf",
+        "Huihui-Qwen3-VL-4B-Instruct-abliterated-Q8_0.gguf",
+    ],
+    "defaults": {"context_length": 8192, "image_max_tokens": 4096, "n_batch": 512, "gpu_layers": -1},
+})
+data["gguf_models"].setdefault("Huihui-Qwen3-VL-8B-Instruct-abliterated-GGUF", {
+    "author": "noctrex",
+    "repo_name": "Huihui-Qwen3-VL-8B-Instruct-abliterated-GGUF",
+    "repo_id": "noctrex/Huihui-Qwen3-VL-8B-Instruct-abliterated-GGUF",
+    "mmproj_file": "mmproj-F16.gguf",
+    "model_files": [
+        "Huihui-Qwen3-VL-8B-Instruct-abliterated-Q4_K_M.gguf",
+        "Huihui-Qwen3-VL-8B-Instruct-abliterated-Q6_K.gguf",
+        "Huihui-Qwen3-VL-8B-Instruct-abliterated-Q8_0.gguf",
+    ],
+    "defaults": {"context_length": 8192, "image_max_tokens": 4096, "n_batch": 512, "gpu_layers": -1},
+})
+with open(p, "w", encoding="utf-8") as f:
+    json.dump(data, f, indent=2, ensure_ascii=False)
+print(f"[PATCH] Updated {p} with Qwen3-VL-4B/8B Abliterated (HF + GGUF)")
+PY
+fi
+
 echo "=== Verifying PyTorch, comfy-kitchen, accelerate & accelerators were NOT downgraded ==="
 "$VENV_PY" -c "
 import torch, triton, sageattention, transformers, accelerate

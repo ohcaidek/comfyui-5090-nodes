@@ -69,6 +69,15 @@ rm -f /tmp/filtered_req.txt
 echo "=== Ensuring accelerate>=1.1.0 (compatible with transformers & diffusers) ==="
 uv pip install "${UV_COMMON_ARGS[@]}" --upgrade "accelerate>=1.1.0"
 
+echo "=== Installing JamePeng CUDA 12.8 Vision llama-cpp-python (Qwen3.5/Qwen3-VL GPU offload) ==="
+LLAMA_CPP_WHL="https://github.com/JamePeng/llama-cpp-python/releases/download/v0.4.10-cu128-linux-20261205/llama_cpp_python-0.4.10%2Bcu128-cp312-cp312-linux_x86_64.whl"
+if curl -fsIL "$LLAMA_CPP_WHL" >/dev/null 2>&1; then
+    uv pip install --python "$VENV_PY" --no-cache --force-reinstall --no-deps "$LLAMA_CPP_WHL"
+    echo "[OK] Installed JamePeng CUDA 12.8 llama-cpp-python (v0.4.10+cu128)"
+else
+    echo "[WARN] JamePeng llama-cpp-python cu128 wheel unreachable; keeping existing build"
+fi
+
 echo "=== Patching ComfyUI-QwenVL auto attention_mode (avoid SageAttention FP8 NaN) ==="
 QWENVL_PY="$CUSTOM_NODES_DIR/ComfyUI-QwenVL/py/AILab_QwenVL.py"
 if [ -f "$QWENVL_PY" ]; then
@@ -93,7 +102,108 @@ PY
     "$VENV_PY" -m py_compile "$QWENVL_PY"
 fi
 
-echo "=== Registering Qwen3-VL-4B/8B Abliterated (HF + GGUF) in ComfyUI-QwenVL/custom_models.json ==="
+echo "=== Patching ComfyUI-QwenVL GGUF (Qwen35ChatHandler + CUDA VRAM pre-eviction) ==="
+QWENVL_GGUF_PY="$CUSTOM_NODES_DIR/ComfyUI-QwenVL/py/AILab_QwenVL_GGUF.py"
+if [ -f "$QWENVL_GGUF_PY" ]; then
+    "$VENV_PY" - "$QWENVL_GGUF_PY" <<'PY'
+import sys
+p = sys.argv[1]
+txt = open(p, encoding="utf-8").read()
+changed = False
+old_h = """        if has_mmproj:
+            handler_cls = None
+            try:
+                from llama_cpp.llama_chat_format import Qwen3VLChatHandler
+
+                handler_cls = Qwen3VLChatHandler
+            except ImportError:
+                try:
+                    from llama_cpp.llama_chat_format import Qwen25VLChatHandler
+
+                    handler_cls = Qwen25VLChatHandler
+                except ImportError:
+                    raise RuntimeError(
+                        "[QwenVL] Missing Qwen VL chat handler in llama_cpp. Install the correct fork/wheel. See docs/GGUF_MANUAL_INSTALL.md"
+                    )
+
+            mmproj_kwargs = {
+                "clip_model_path": str(mmproj_path),
+                "image_max_tokens": img_max,
+                "force_reasoning": False,
+                "verbose": False,
+            }"""
+new_h = """        if has_mmproj:
+            handler_cls = None
+            _mname_l = model_path.name.lower()
+            if any(tag in _mname_l for tag in ("qwen3.5", "qwen35", "qwen3.6", "qwen36", "qwen3.8", "qwen38")):
+                try:
+                    from llama_cpp.llama_chat_format import Qwen35ChatHandler
+
+                    handler_cls = Qwen35ChatHandler
+                except ImportError:
+                    handler_cls = None
+            if handler_cls is None:
+                try:
+                    from llama_cpp.llama_chat_format import Qwen3VLChatHandler
+
+                    handler_cls = Qwen3VLChatHandler
+                except ImportError:
+                    try:
+                        from llama_cpp.llama_chat_format import Qwen25VLChatHandler
+
+                        handler_cls = Qwen25VLChatHandler
+                    except ImportError:
+                        raise RuntimeError(
+                            "[QwenVL] Missing Qwen VL chat handler in llama_cpp. Install the correct fork/wheel. See docs/GGUF_MANUAL_INSTALL.md"
+                        )
+
+            mmproj_kwargs = {
+                "clip_model_path": str(mmproj_path),
+                "image_max_tokens": img_max,
+                "verbose": False,
+            }
+            if getattr(handler_cls, "__name__", "") == "Qwen35ChatHandler":
+                mmproj_kwargs["enable_thinking"] = False
+            else:
+                mmproj_kwargs["force_reasoning"] = False"""
+if old_h in txt:
+    txt = txt.replace(old_h, new_h, 1)
+    changed = True
+elif old_h.replace("\n", "\r\n") in txt:
+    txt = txt.replace(old_h.replace("\n", "\r\n"), new_h.replace("\n", "\r\n"), 1)
+    changed = True
+
+old_load = '        self.llm = Llama(**llm_kwargs_filtered)'
+marker = 'comfy.model_management as _mm'
+new_load = """        if device_kind == "cuda" and n_gpu_layers != 0 and torch.cuda.is_available():
+            try:
+                need_bytes = model_path.stat().st_size + (mmproj_path.stat().st_size if has_mmproj else 0) + (3 << 30)
+                free_bytes, _ = torch.cuda.mem_get_info()
+                if free_bytes < need_bytes:
+                    import comfy.model_management as _mm
+                    print(f"[QwenVL] Free VRAM ({free_bytes / (1024**3):.1f} GiB) < needed ({need_bytes / (1024**3):.1f} GiB); unloading ComfyUI cached models...")
+                    _mm.unload_all_models()
+                    _mm.soft_empty_cache()
+                    gc.collect()
+                    torch.cuda.empty_cache()
+            except Exception as _exc:
+                print(f"[QwenVL] VRAM pre-eviction skipped: {_exc}")
+        self.llm = Llama(**llm_kwargs_filtered)"""
+if marker not in txt and old_load in txt:
+    nl = "\r\n" if "\r\n" in txt else "\n"
+    txt = txt.replace(old_load, new_load.replace("\n", nl), 1)
+    changed = True
+
+if changed:
+    open(p, "w", encoding="utf-8").write(txt)
+    print(f"[PATCH] Patched {p} (Qwen35ChatHandler + CUDA VRAM pre-eviction)")
+else:
+    print(f"[PATCH] {p} already patched or pattern unchanged")
+PY
+    "$VENV_PY" -m py_compile "$QWENVL_GGUF_PY"
+fi
+
+echo "=== Registering Uncensored Qwen-VL / Qwen3.5-9B models in ComfyUI-QwenVL/custom_models.json ==="
 QWENVL_DIR="$CUSTOM_NODES_DIR/ComfyUI-QwenVL"
 if [ -d "$QWENVL_DIR" ]; then
     "$VENV_PY" - "$QWENVL_DIR/custom_models.json" <<'PY'
@@ -143,6 +253,19 @@ data["gguf_models"].setdefault("Huihui-Qwen3-VL-8B-Instruct-abliterated-GGUF", {
     ],
     "defaults": {"context_length": 8192, "image_max_tokens": 4096, "n_batch": 512, "gpu_layers": -1},
 })
+data["gguf_models"].setdefault("Qwen3.5-9B-Uncensored-HauhauCS-Aggressive", {
+    "author": "HauhauCS",
+    "repo_name": "Qwen3.5-9B-Uncensored-HauhauCS-Aggressive",
+    "repo_id": "HauhauCS/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive",
+    "mmproj_file": "mmproj-Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-BF16.gguf",
+    "model_files": [
+        "Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-Q8_0.gguf",
+        "Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-Q6_K.gguf",
+        "Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-Q4_K_M.gguf",
+        "Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-BF16.gguf",
+    ],
+    "defaults": {"context_length": 8192, "image_max_tokens": 4096, "n_batch": 512, "gpu_layers": -1, "top_k": 0, "pool_size": 4194304},
+})
 with open(p, "w", encoding="utf-8") as f:
     json.dump(data, f, indent=2, ensure_ascii=False)
 print(f"[PATCH] Updated {p} with Qwen3-VL-4B/8B Abliterated (HF + GGUF)")
@@ -151,7 +274,8 @@ fi
 
 echo "=== Verifying PyTorch, comfy-kitchen, accelerate & accelerators were NOT downgraded ==="
 "$VENV_PY" -c "
-import torch, triton, sageattention, transformers, accelerate
+import torch, triton, sageattention, transformers, accelerate, llama_cpp
+from llama_cpp.llama_chat_format import Qwen35ChatHandler, Qwen3VLChatHandler
 from transformers.utils import is_accelerate_available
 from accelerate.utils.memory import clear_device_cache
 print('torch:', torch.__version__, 'cuda:', torch.version.cuda, 'triton:', triton.__version__, 'sageattention:', sageattention.__file__)

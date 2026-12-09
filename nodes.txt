@@ -53,6 +53,7 @@ https://github.com/Alex240z/ComfyUI-H3-ReTime.git
 
 # Nodes extracted from user PNG workflows (Krea 2 / Flux 2 / Flux Edit / Qwen Edit / SeedVR2 / Upscale)
 https://github.com/ostris/ComfyUI-Krea2-Ostris-Edit.git
+https://github.com/tori29umai0123/comfyui-krea2-controlnetPlus.git
 https://github.com/BigStationW/ComfyUi-TextEncodeEditAdvanced.git
 https://github.com/Jonseed/ComfyUI-Detail-Daemon.git
 https://github.com/chflame163/ComfyUI_LayerStyle.git
@@ -70,6 +71,7 @@ https://github.com/fearnworks/ComfyUI_FearnworksNodes.git
 
 # Auto-resolved nodes required by bundled MiniMax-H3 & Seed Hunter v3.5 workflows
 https://github.com/1038lab/ComfyUI-QwenVL.git
+https://github.com/1038lab/ComfyUI-JoyCaption.git
 https://github.com/Comfy-Org/ComfyUI_Nvidia_VFX_Nodes.git
 https://github.com/IAMCCS/IAMCCS-nodes.git
 https://github.com/LBH-123-AI/Comfyui_Minimax_h3_latent_Upscaler.git

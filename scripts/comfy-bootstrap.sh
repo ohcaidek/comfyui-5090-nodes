@@ -125,13 +125,14 @@ if n:
 PY
 fi
 
-# Ensure ComfyUI-QwenVL GGUF uses Qwen35ChatHandler + CUDA VRAM pre-eviction
+# Ensure ComfyUI-QwenVL GGUF uses Llava15ChatHandler (JoyCaption) + Qwen35ChatHandler + CUDA VRAM pre-eviction
 QWENVL_GGUF_PY="$STORAGE_COMFY/custom_nodes/ComfyUI-QwenVL/py/AILab_QwenVL_GGUF.py"
 if [ -f "$QWENVL_GGUF_PY" ] && [ -x "$VENV_DIR/bin/python" ]; then
     "$VENV_DIR/bin/python" - "$QWENVL_GGUF_PY" <<'PY' || true
 import sys
 p = sys.argv[1]
 txt = open(p, encoding="utf-8").read()
+nl = "\r\n" if "\r\n" in txt else "\n"
 changed = False
 old_h = """        if has_mmproj:
             handler_cls = None
@@ -158,7 +159,14 @@ old_h = """        if has_mmproj:
 new_h = """        if has_mmproj:
             handler_cls = None
             _mname_l = model_path.name.lower()
-            if any(tag in _mname_l for tag in ("qwen3.5", "qwen35", "qwen3.6", "qwen36", "qwen3.8", "qwen38")):
+            if any(tag in _mname_l for tag in ("joycaption", "llava")):
+                try:
+                    from llama_cpp.llama_chat_format import Llava15ChatHandler
+
+                    handler_cls = Llava15ChatHandler
+                except ImportError:
+                    handler_cls = None
+            if handler_cls is None and any(tag in _mname_l for tag in ("qwen3.5", "qwen35", "qwen3.6", "qwen36", "qwen3.8", "qwen38")):
                 try:
                     from llama_cpp.llama_chat_format import Qwen35ChatHandler
 
@@ -185,7 +193,10 @@ new_h = """        if has_mmproj:
                 "image_max_tokens": img_max,
                 "verbose": False,
             }
-            if getattr(handler_cls, "__name__", "") == "Qwen35ChatHandler":
+            _hname = getattr(handler_cls, "__name__", "")
+            if _hname == "Llava15ChatHandler":
+                mmproj_kwargs = {"clip_model_path": str(mmproj_path), "verbose": False}
+            elif _hname == "Qwen35ChatHandler":
                 mmproj_kwargs["enable_thinking"] = False
             else:
                 mmproj_kwargs["force_reasoning"] = False"""
@@ -194,6 +205,44 @@ if old_h in txt:
     changed = True
 elif old_h.replace("\n", "\r\n") in txt:
     txt = txt.replace(old_h.replace("\n", "\r\n"), new_h.replace("\n", "\r\n"), 1)
+    changed = True
+else:
+    # Upgrade already-Qwen3.5-patched volumes to add JoyCaption/LLaVA handler
+    marker_llava = 'any(tag in _mname_l for tag in ("joycaption", "llava"))'
+    q35_branch = '            if any(tag in _mname_l for tag in ("qwen3.5", "qwen35", "qwen3.6", "qwen36", "qwen3.8", "qwen38")):'
+    llava_plus_q35 = '''            if any(tag in _mname_l for tag in ("joycaption", "llava")):
+                try:
+                    from llama_cpp.llama_chat_format import Llava15ChatHandler
+
+                    handler_cls = Llava15ChatHandler
+                except ImportError:
+                    handler_cls = None
+            if handler_cls is None and any(tag in _mname_l for tag in ("qwen3.5", "qwen35", "qwen3.6", "qwen36", "qwen3.8", "qwen38")):'''
+    if marker_llava not in txt and q35_branch in txt:
+        txt = txt.replace(q35_branch, llava_plus_q35.replace("\n", nl), 1)
+        changed = True
+    old_kw = '''            if getattr(handler_cls, "__name__", "") == "Qwen35ChatHandler":
+                mmproj_kwargs["enable_thinking"] = False
+            else:
+                mmproj_kwargs["force_reasoning"] = False'''
+    new_kw = '''            _hname = getattr(handler_cls, "__name__", "")
+            if _hname == "Llava15ChatHandler":
+                mmproj_kwargs = {"clip_model_path": str(mmproj_path), "verbose": False}
+            elif _hname == "Qwen35ChatHandler":
+                mmproj_kwargs["enable_thinking"] = False
+            else:
+                mmproj_kwargs["force_reasoning"] = False'''
+    if old_kw.replace("\n", nl) in txt:
+        txt = txt.replace(old_kw.replace("\n", nl), new_kw.replace("\n", nl), 1)
+        changed = True
+    elif old_kw in txt:
+        txt = txt.replace(old_kw, new_kw, 1)
+        changed = True
+
+old_stop = 'stop=["<|im_end|>", "<|im_start|>"],'
+new_stop = 'stop=["<|im_end|>", "<|im_start|>", "<|eot_id|>", "<|end_of_text|>"],'
+if old_stop in txt:
+    txt = txt.replace(old_stop, new_stop, 1)
     changed = True
 
 old_load = '        self.llm = Llama(**llm_kwargs_filtered)'
@@ -213,13 +262,43 @@ new_load = """        if device_kind == "cuda" and n_gpu_layers != 0 and torch.c
                 print(f"[QwenVL] VRAM pre-eviction skipped: {_exc}")
         self.llm = Llama(**llm_kwargs_filtered)"""
 if marker not in txt and old_load in txt:
-    nl = "\r\n" if "\r\n" in txt else "\n"
     txt = txt.replace(old_load, new_load.replace("\n", nl), 1)
     changed = True
 
 if changed:
     open(p, "w", encoding="utf-8").write(txt)
-    print(f"[BOOTSTRAP] Patched {p} (Qwen35ChatHandler + CUDA VRAM pre-eviction)")
+    print(f"[BOOTSTRAP] Patched {p} (JoyCaption/LLaVA + Qwen35ChatHandler + CUDA VRAM pre-eviction)")
+PY
+fi
+
+# Ensure ComfyUI-JoyCaption GGUF pre-evicts ComfyUI models when free VRAM is tight
+JC_GGUF_PY="$STORAGE_COMFY/custom_nodes/ComfyUI-JoyCaption/JC_GGUF.py"
+if [ -f "$JC_GGUF_PY" ] && [ -x "$VENV_DIR/bin/python" ]; then
+    "$VENV_DIR/bin/python" - "$JC_GGUF_PY" <<'PY' || true
+import sys
+p = sys.argv[1]
+txt = open(p, encoding="utf-8").read()
+nl = "\r\n" if "\r\n" in txt else "\n"
+marker = "comfy.model_management as _mm"
+anchor = '        return Llama('
+patch = """        if n_gpu_layers != 0 and torch.cuda.is_available():
+            try:
+                need_bytes = Path(local_path).stat().st_size + Path(mmproj_path).stat().st_size + (2 << 30)
+                free_bytes, _ = torch.cuda.mem_get_info()
+                if free_bytes < need_bytes:
+                    import comfy.model_management as _mm
+                    print(f"[JoyCaption GGUF] Free VRAM ({free_bytes/(1024**3):.1f} GiB) < needed ({need_bytes/(1024**3):.1f} GiB); unloading ComfyUI cached models...")
+                    _mm.unload_all_models()
+                    _mm.soft_empty_cache()
+                    gc.collect()
+                    torch.cuda.empty_cache()
+            except Exception as _exc:
+                print(f"[JoyCaption GGUF] VRAM pre-eviction skipped: {_exc}")
+        return Llama("""
+if marker not in txt and anchor in txt:
+    txt = txt.replace(anchor, patch.replace("\n", nl), 1)
+    open(p, "w", encoding="utf-8").write(txt)
+    print(f"[BOOTSTRAP] Patched {p} (CUDA VRAM pre-eviction)")
 PY
 fi
 
@@ -287,6 +366,17 @@ for k, v in {
             "Qwen3.5-9B-Uncensored-HauhauCS-Aggressive-BF16.gguf",
         ],
         "defaults": {"context_length": 8192, "image_max_tokens": 4096, "n_batch": 512, "gpu_layers": -1, "top_k": 0, "pool_size": 4194304},
+    },
+    "JoyCaption-Beta-One-GGUF": {
+        "author": "mradermacher", "repo_name": "llama-joycaption-beta-one-hf-llava-GGUF",
+        "repo_id": "mradermacher/llama-joycaption-beta-one-hf-llava-GGUF",
+        "mmproj_file": "llama-joycaption-beta-one-llava-mmproj-model-f16.gguf",
+        "model_files": [
+            "llama-joycaption-beta-one-hf-llava.Q8_0.gguf",
+            "llama-joycaption-beta-one-hf-llava.Q6_K.gguf",
+            "llama-joycaption-beta-one-hf-llava.Q4_K_M.gguf",
+        ],
+        "defaults": {"context_length": 4096, "image_max_tokens": 1024, "n_batch": 512, "gpu_layers": -1},
     },
 }.items():
     if k not in data["gguf_models"]:

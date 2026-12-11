@@ -100,3 +100,5 @@ https://github.com/igorls/comfyui-h3-editor.git
 https://github.com/matlowai/ComfyUI-MAINodes.git
 https://github.com/tazmannner/ComfyUI-H3-AnimeCadence.git
 https://github.com/GACLove/ComfyUI-VFI.git
+https://github.com/city96/ComfyUI-GGUF.git
+https://github.com/kijai/ComfyUI-Lotus.git
